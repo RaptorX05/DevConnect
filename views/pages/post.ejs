@@ -10,6 +10,14 @@
     
     <div style="margin-top: 30px; line-height: 1.6; font-size: 1.1em; white-space: pre-wrap;"><%= post.content %></div>
     
+    <div style="margin-top: 20px;">
+        <% const likesCount = post.likes ? post.likes.length : 0; %>
+        <% const isLiked = user && post.likes && post.likes.includes(user._id.toString()); %>
+        <button id="likeBtn" onclick="likePost('<%= post._id %>')" style="background: <%= isLiked ? '#3498db' : '#ecf0f1' %>; color: <%= isLiked ? 'white' : '#2c3e50' %>; border: 1px solid #bdc3c7; padding: 5px 15px; border-radius: 20px; cursor: pointer; display: flex; align-items: center; gap: 5px;">
+            <span id="likeIcon"><%= isLiked ? '❤️' : '🤍' %></span> Like <span id="likeCount"><%= likesCount %></span>
+        </button>
+    </div>
+
     <div style="margin-top: 40px;">
         <a href="/dashboard" style="color: #3498db; text-decoration: none;">&larr; Back to Dashboard</a>
         
@@ -37,6 +45,41 @@
             } catch (error) {
                 console.error('Error:', error);
             }
+        }
+    }
+
+    async function likePost(id) {
+        try {
+            const res = await fetch(`/api/posts/${id}/like`, {
+                method: 'POST'
+            });
+            const data = await res.json();
+            
+            if (data.success) {
+                const likeBtn = document.getElementById('likeBtn');
+                const likeIcon = document.getElementById('likeIcon');
+                const likeCount = document.getElementById('likeCount');
+                
+                const { likesCount, isLiked } = data.data;
+                likeCount.innerText = likesCount;
+                likeIcon.innerText = isLiked ? '❤️' : '🤍';
+                
+                if (isLiked) {
+                    likeBtn.style.background = '#3498db';
+                    likeBtn.style.color = 'white';
+                } else {
+                    likeBtn.style.background = '#ecf0f1';
+                    likeBtn.style.color = '#2c3e50';
+                }
+            } else {
+                if (res.status === 401) {
+                    window.location.href = '/login';
+                } else {
+                    alert(data.message || 'Error liking post');
+                }
+            }
+        } catch (error) {
+            console.error('Error:', error);
         }
     }
 </script>

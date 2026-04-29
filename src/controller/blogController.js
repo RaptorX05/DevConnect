@@ -84,8 +84,24 @@ const deleteBlog = async (req, res) => {
 };
 
 const likeBlog = async (req, res) => {
-    // Basic placeholder for the like functionality 
-    res.status(200).json({ success: true, message: `Blog with ID: ${req.params.id} liked successfully` });
+    try {
+        const post = await Post.findById(req.params.id);
+        if(!post) return res.status(404).json({success: false, message: 'Blog not found'});
+
+        const userId = req.user._id.toString();
+        const likeIndex = post.likes.indexOf(userId);
+        
+        if (likeIndex > -1) {
+            post.likes.splice(likeIndex, 1);
+        } else {
+            post.likes.push(userId);
+        }
+        
+        await post.save();
+        res.status(200).json({ success: true, message: 'Blog like status updated', data: { likesCount: post.likes.length, isLiked: likeIndex === -1 } });
+    } catch(error) {
+        res.status(500).json({ success: false, message: 'Server error', error: error.message });
+    }
 };
 
 module.exports = {
